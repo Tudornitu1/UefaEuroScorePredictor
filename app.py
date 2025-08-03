@@ -14,6 +14,7 @@ euro_teams = [
     "Slovakia", "Slovenia", "Spain", "Sweden", "Switzerland", "Turkey", "Ukraine", "Wales"
 ]
 
+
 st.title("EURO Match Predictor")
 
 df = load_all_matches()
