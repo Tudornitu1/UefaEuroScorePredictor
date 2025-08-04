@@ -2,7 +2,6 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 
-
 euro_teams = [
     "Albania", "Andorra", "Armenia", "Austria", "Azerbaijan", "Belarus", "Belgium", "Bosnia and Herzegovina",
     "Bulgaria", "Croatia", "Cyprus", "Czech Republic", "Denmark", "England", "Estonia", "Faroe Islands",
@@ -13,26 +12,45 @@ euro_teams = [
     "Slovakia", "Slovenia", "Spain", "Sweden", "Switzerland", "Turkey", "Ukraine", "Wales"
 ]
 
-
+def normalize_tournaments(df):
+    df['tournament'] = df['tournament'].str.lower().str.strip()
+    mapping = {
+        'uefa euro': 'euro',
+        'european championship': 'euro',
+        'friendlies': 'friendly',
+        'friendly': 'friendly',
+        'uefa nations league': 'nations league',
+        'nations league': 'nations league',
+        'qualifier': 'qualifying',
+        'qualification': 'qualifying',
+        'qualifying': 'qualifying',
+    }
+    df['tournament'] = df['tournament'].replace(mapping)
+    return df
 
 def train_model(df):
-    features = ['home_team', 'away_team', 'home_team_form', 'away_team_form', 'tournament']
     df = df[df['home_team'].isin(euro_teams) & df['away_team'].isin(euro_teams)]
+    df = normalize_tournaments(df)
+    tournament_list = df['tournament'].unique().tolist()
 
     le_home = LabelEncoder()
     le_away = LabelEncoder()
     le_tournament = LabelEncoder()
 
-    df['home_team_enc'] = le_home.fit_transform(df['home_team'])
-    df['away_team_enc'] = le_away.fit_transform(df['away_team'])
-    df['tournament_enc'] = le_tournament.fit_transform(df['tournament'])
+    le_home.fit(euro_teams)
+    le_away.fit(euro_teams)
+    le_tournament.fit(tournament_list)
 
-    X = df[['home_team_enc', 'away_team_enc', 'home_team_form', 'away_team_form', 'tournament_enc']]
+    df['home_team'] = le_home.transform(df['home_team'])
+    df['away_team'] = le_away.transform(df['away_team'])
+    df['tournament'] = le_tournament.transform(df['tournament'])
+
+    features = ['home_team', 'away_team', 'home_team_form', 'away_team_form', 'tournament']
+    X = df[features]
     y = df['result']
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
-
-    clf = RandomForestClassifier()
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    clf = RandomForestClassifier(random_state=42)
     clf.fit(X_train, y_train)
 
-    return clf, le_home, le_away, le_tournament, X_test, y_test
+    return clf, le_home, le_away, le_tournament
