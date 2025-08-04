@@ -14,11 +14,13 @@ RESULT_LABELS = {
 
 st.title("⚽ EURO Match Predictor")
 
+# Load and prepare data
 df = load_all_matches()
 df = add_basic_features(df)
 df = add_team_form(df)
 
-model, le_home, le_away, le_tournament = train_model(df)
+# Updated unpacking (added le_result)
+model, le_home, le_away, le_tournament, le_result = train_model(df)
 
 teams = sorted(euro_teams)
 
@@ -40,6 +42,13 @@ with col2:
     else:
         st.write("🏳️")
 
+def decode_team_ids(df_subset):
+    df_copy = df_subset.copy()
+    df_copy['home_team'] = le_home.inverse_transform(df_copy['home_team'])
+    df_copy['away_team'] = le_away.inverse_transform(df_copy['away_team'])
+    df_copy['result'] = le_result.inverse_transform(df_copy['result'])
+    return df_copy
+
 if st.button("Predict"):
     home_id = le_home.transform([home])[0]
     away_id = le_away.transform([away])[0]
@@ -55,7 +64,7 @@ if st.button("Predict"):
     }])
 
     probs = model.predict_proba(input_df[['home_team', 'away_team', 'home_team_form', 'away_team_form', 'tournament']])[0]
-    labels = model.classes_
+    labels = le_result.inverse_transform(model.classes_)
 
     st.subheader("Prediction Probabilities")
     prob_dict = {RESULT_LABELS.get(label, str(label)): prob for label, prob in zip(labels, probs)}
@@ -67,3 +76,4 @@ if st.button("Predict"):
 
     pred_label = RESULT_LABELS.get(labels[probs.argmax()], str(labels[probs.argmax()]))
     st.success(f"Most likely result: **{pred_label}**")
+
